@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Where Do You Stand? — Philosophical Orientation Quiz</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0a0a0a; color: #e8e4df; font-family: Georgia, 'Times New Roman', serif; }
+  .texture {
+    position: fixed; inset: 0; opacity: 0.03; pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 48px 24px; position: relative; z-index: 1; }
+  .mono { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+  .tag { font-size: 11px; letter-spacing: 4px; text-transform: uppercase; color: #6b6560; }
+  .tag-sm { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: #6b6560; }
+  .tag-xs { font-size: 10px; letter-spacing: 2px; color: #6b6560; }
+  h1 { font-size: 28px; font-weight: 400; line-height: 1.3; color: #f5f0eb; font-style: italic; }
+  .divider { width: 40px; height: 1px; background: #3a3530; margin: 16px auto; }
+  .progress-track { flex: 1; height: 1px; background: #1f1d1a; position: relative; }
+  .progress-fill { position: absolute; left: 0; top: 0; height: 100%; background: #4a4540; transition: width 0.4s ease; }
+  .question { font-size: 22px; font-weight: 400; line-height: 1.5; color: #f5f0eb; margin: 0 0 32px; }
+  .option {
+    background: transparent; border: 1px solid #2a2520; border-radius: 2px;
+    padding: 16px 20px; color: #c5bfb8; font-size: 15px; line-height: 1.6;
+    text-align: left; cursor: pointer; transition: all 0.2s ease;
+    font-family: Georgia, serif; width: 100%; display: block;
+  }
+  .option:hover:not(.disabled) { border-color: #4a4540; color: #f5f0eb; background: #141210; }
+  .option.selected { background: #1a1816; border-color: #5a5550; color: #f5f0eb; }
+  .option.dimmed { opacity: 0.4; cursor: default; }
+  .option-letter { font-family: 'Helvetica Neue', Helvetica, sans-serif; font-size: 10px; color: #6b6560; letter-spacing: 2px; margin-right: 10px; }
+  .fade { transition: opacity 0.25s ease, transform 0.25s ease; }
+  .fade-in { opacity: 1; transform: translateY(0); }
+  .fade-out { opacity: 0; transform: translateY(12px); }
+  .bar-track { height: 3px; background: #1a1816; border-radius: 1px; }
+  .bar-fill { height: 100%; border-radius: 1px; transition: width 0.8s ease; }
+  .note-box { padding: 20px 24px; background: #0f0e0c; border: 1px solid #1f1d1a; border-radius: 2px; margin-bottom: 32px; }
+  .restart {
+    background: transparent; border: 1px solid #2a2520; color: #8a7f75;
+    padding: 12px 28px; font-size: 12px; letter-spacing: 2px; text-transform: uppercase;
+    cursor: pointer; font-family: 'Helvetica Neue', Helvetica, sans-serif;
+    transition: all 0.2s ease; border-radius: 2px;
+  }
+  .restart:hover { border-color: #4a4540; color: #c5bfb8; }
+</style>
+</head>
+<body>
+<div class="texture"></div>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+const PROFILES = {
+  positivist: {
+    label: "Positivist / Empiricist",
+    color: "#2563eb",
+    thinkers: "Comte, Hume, Popper, Ayer",
+    description:
+      "You gravitate toward observable evidence, falsifiability, and systematic method. Knowledge, for you, must be grounded in what can be measured, tested, or logically verified. You're skeptical of claims that can't withstand empirical scrutiny and tend to separate facts from values. Your epistemological instinct is toward parsimony and replicability.",
+    tensions:
+      "Watch for the is/ought gap—your framework is powerful for description but can struggle with normative questions. The theory-ladenness of observation (Hanson, Kuhn) is your perennial challenge.",
+  },
+  criticalRealist: {
+    label: "Critical Realist",
+    color: "#059669",
+    thinkers: "Bhaskar, Archer, Sayer, Collier",
+    description:
+      "You hold that reality exists independently of our knowledge of it, but that our access to it is always mediated by social structures, language, and historical context. You're drawn to stratified ontology—distinguishing the real, the actual, and the empirical. You want to identify generative mechanisms beneath surface phenomena without collapsing into naive objectivism.",
+    tensions:
+      "Your position is powerful but demanding: you must constantly negotiate between ontological realism and epistemological relativism without defaulting to either pole. The 'epistemic fallacy' is what you warn others about.",
+  },
+  interpretivist: {
+    label: "Interpretivist / Phenomenologist",
+    color: "#7c3aed",
+    thinkers: "Husserl, Heidegger, Gadamer, Schutz, Geertz",
+    description:
+      "Meaning is your entry point. You hold that human experience cannot be adequately captured through causal models or quantification alone—understanding requires interpretation, thick description, and attention to the lifeworld. Consciousness, intentionality, and situated meaning-making are your analytical ground. You're suspicious of any framework that strips context from its object.",
+    tensions:
+      "The hermeneutic circle is both your method and your problem: interpretation always presupposes a horizon. Your challenge is avoiding solipsism or relativism while maintaining that meaning is irreducibly contextual.",
+  },
+  poststructuralist: {
+    label: "Poststructuralist / Deconstructionist",
+    color: "#dc2626",
+    thinkers: "Foucault, Derrida, Deleuze, Butler, Laclau & Mouffe",
+    description:
+      "You see knowledge as inseparable from power, language, and historical contingency. Stable meanings, fixed identities, and universal truths are precisely what you interrogate. Your analytical instinct is to denaturalize—to show how what appears given is in fact constructed, contested, and politically charged. Discourse doesn't just describe the world; it constitutes it.",
+    tensions:
+      "Your framework is razor-sharp for critique but faces the reflexivity problem: on what ground do you stand to deconstruct? The tension between political commitment and anti-foundationalism is yours to navigate.",
+  },
+  pragmatist: {
+    label: "Pragmatist",
+    color: "#d97706",
+    thinkers: "James, Dewey, Peirce, Rorty, Haack",
+    description:
+      "Truth, for you, is not a mirror of nature but what works—what solves problems, enables action, and survives inquiry. You're impatient with metaphysical debates that don't cash out in practical consequences. Your epistemology is fallibilist and forward-looking: beliefs are tools, not pictures. You want to know what difference a distinction makes.",
+    tensions:
+      "Critics will press you on whether 'what works' smuggles in unexamined values. Your anti-foundationalism is liberating but can make normative commitments feel ad hoc. Rorty's challenge to you: can you avoid both relativism and dogmatism?",
+  },
+  criticalTheorist: {
+    label: "Critical Theorist",
+    color: "#be185d",
+    thinkers: "Adorno, Habermas, Horkheimer, Fraser, Gramsci",
+    description:
+      "Knowledge is never innocent—it serves interests, reproduces structures, and can either obscure or illuminate domination. You combine explanatory ambition with emancipatory intent: understanding the world means understanding how it could be otherwise. Ideology critique, hegemony analysis, and the dialectic of structure and agency are your working vocabulary.",
+    tensions:
+      "Your framework demands that you hold together empirical analysis and normative commitment without reducing one to the other. The gap between critique and political praxis—between diagnosing what's wrong and enabling what's better—remains your productive tension.",
+  },
+};
+
+const QUESTIONS = [
+  {
+    id: 1, domain: "Epistemology", question: "What ultimately makes a knowledge claim valid?",
+    options: [
+      { text: "It can be empirically tested and potentially falsified", scores: { positivist: 3, criticalRealist: 1 } },
+      { text: "It accounts for the generative mechanisms producing observable patterns", scores: { criticalRealist: 3, criticalTheorist: 1 } },
+      { text: "It captures the lived meaning of the phenomenon for those experiencing it", scores: { interpretivist: 3, pragmatist: 1 } },
+      { text: "It reveals the power relations and contingencies that produced the 'knowledge' in the first place", scores: { poststructuralist: 3, criticalTheorist: 1 } },
+    ],
+  },
+  {
+    id: 2, domain: "Ontology", question: "What is the relationship between social structures and the people who inhabit them?",
+    options: [
+      { text: "Structures are real, operate independently of awareness, and constrain action—but agents can transform them", scores: { criticalRealist: 3, criticalTheorist: 1 } },
+      { text: "Structures are discursive formations—they exist through repetition, citation, and can be subverted", scores: { poststructuralist: 3 } },
+      { text: "Structures are patterns of observable behavior that can be modeled and predicted", scores: { positivist: 3 } },
+      { text: "Structures are lived, interpreted, and sustained through shared meaning-making practices", scores: { interpretivist: 3, pragmatist: 1 } },
+    ],
+  },
+  {
+    id: 3, domain: "Ethics", question: "A policy reduces measurable harm for the majority but silences a marginalized group's self-understanding. Your instinct?",
+    options: [
+      { text: "Maximize aggregate well-being—the data supports the policy", scores: { positivist: 2, pragmatist: 2 } },
+      { text: "Ask whose 'harm' counts and how the metric was constructed", scores: { poststructuralist: 3, criticalTheorist: 1 } },
+      { text: "No emancipatory project can proceed by reproducing domination—both goals must be reconciled", scores: { criticalTheorist: 3 } },
+      { text: "Start from the silenced group's experience—their meaning-world is the missing variable", scores: { interpretivist: 3, criticalRealist: 1 } },
+    ],
+  },
+  {
+    id: 4, domain: "Methodology", question: "You're designing a study on how a social phenomenon operates. What's your first move?",
+    options: [
+      { text: "Identify variables, operationalize concepts, design for replicability", scores: { positivist: 3 } },
+      { text: "Map the discourse—what can and cannot be said, by whom, and under what conditions", scores: { poststructuralist: 3, criticalTheorist: 1 } },
+      { text: "Spend time in the field, attend to what matters to participants on their own terms", scores: { interpretivist: 3 } },
+      { text: "Theorize the stratified mechanisms at work, then design methods appropriate to each stratum", scores: { criticalRealist: 3, pragmatist: 1 } },
+    ],
+  },
+  {
+    id: 5, domain: "Language & Meaning", question: "What is the relationship between language and reality?",
+    options: [
+      { text: "Language represents reality—with enough precision, it can mirror the world accurately", scores: { positivist: 3 } },
+      { text: "Language constitutes reality—there is no pre-discursive access to 'the real'", scores: { poststructuralist: 3 } },
+      { text: "Language mediates our access to a reality that exceeds it—description is always partial", scores: { criticalRealist: 3, interpretivist: 1 } },
+      { text: "Language is a tool—judge it by what it lets us do, not by how well it 'corresponds'", scores: { pragmatist: 3 } },
+    ],
+  },
+  {
+    id: 6, domain: "Truth", question: "Two researchers reach contradictory conclusions about the same phenomenon. What's happening?",
+    options: [
+      { text: "At least one has a methodological flaw—reality doesn't contradict itself", scores: { positivist: 2, criticalRealist: 2 } },
+      { text: "They're operating from different paradigms with incommensurable assumptions", scores: { interpretivist: 2, poststructuralist: 2 } },
+      { text: "Both may be capturing different strata of a complex, layered reality", scores: { criticalRealist: 3 } },
+      { text: "Ask which conclusion enables better action—that's the one that matters now", scores: { pragmatist: 3, criticalTheorist: 1 } },
+    ],
+  },
+  {
+    id: 7, domain: "Power & Knowledge", question: "A dominant narrative about a social group is empirically well-supported by existing data. Your response?",
+    options: [
+      { text: "Accept it provisionally—good data is good data regardless of politics", scores: { positivist: 3 } },
+      { text: "Interrogate the categories: who defined the variables, and what was made invisible by the framing?", scores: { poststructuralist: 3, criticalTheorist: 1 } },
+      { text: "Look beneath the correlation for the structural mechanisms producing both the data and the narrative", scores: { criticalRealist: 3, criticalTheorist: 1 } },
+      { text: "Supplement it with the group's own accounts—empirical data without interpretive context is incomplete", scores: { interpretivist: 3, pragmatist: 1 } },
+    ],
+  },
+  {
+    id: 8, domain: "Agency & Structure", question: "To what extent can individuals act freely within social systems?",
+    options: [
+      { text: "Freedom is a function of resources, information, and incentive structures—it's modelable", scores: { positivist: 2, pragmatist: 2 } },
+      { text: "Agency is always situated—constrained by structures but never fully determined", scores: { criticalRealist: 3, criticalTheorist: 1 } },
+      { text: "The 'free individual' is itself a discursive construction—subjectivity is produced, not given", scores: { poststructuralist: 3 } },
+      { text: "People act from within horizons of meaning they didn't fully choose but can reflectively revise", scores: { interpretivist: 2, criticalTheorist: 2 } },
+    ],
+  },
+  {
+    id: 9, domain: "Purpose of Research", question: "What should scholarly inquiry ultimately achieve?",
+    options: [
+      { text: "Accumulate reliable, generalizable knowledge about how the world works", scores: { positivist: 3 } },
+      { text: "Illuminate lived experience and expand our capacity for understanding others", scores: { interpretivist: 3 } },
+      { text: "Expose and dismantle the conditions that produce unnecessary suffering and domination", scores: { criticalTheorist: 3, poststructuralist: 1 } },
+      { text: "Produce tools and frameworks that help us navigate problems more effectively", scores: { pragmatist: 3, criticalRealist: 1 } },
+    ],
+  },
+  {
+    id: 10, domain: "Reflexivity", question: "You realize your own positionality has shaped your research findings. What now?",
+    options: [
+      { text: "Redesign for objectivity—positionality is a confound to be controlled", scores: { positivist: 3 } },
+      { text: "Acknowledge it transparently—all knowledge is situated, but rigor means being explicit about where you stand", scores: { criticalRealist: 2, criticalTheorist: 2 } },
+      { text: "Lean into it—your positionality is not a bias but a condition of understanding; make it analytically productive", scores: { interpretivist: 2, poststructuralist: 2 } },
+      { text: "Ask whether the findings still solve the problem you set out to address—if so, positionality is beside the point", scores: { pragmatist: 3 } },
+    ],
+  },
+];
+
+function shuffleArray(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function App() {
+  const [currentQ, setCurrentQ] = useState(0);
+  const [answers, setAnswers] = useState({});
+  const [scores, setScores] = useState({
+    positivist: 0, criticalRealist: 0, interpretivist: 0,
+    poststructuralist: 0, pragmatist: 0, criticalTheorist: 0,
+  });
+  const [showResults, setShowResults] = useState(false);
+  const [selectedOption, setSelectedOption] = useState(null);
+  const [shuffledOptions, setShuffledOptions] = useState([]);
+  const [fadeIn, setFadeIn] = useState(true);
+
+  useEffect(() => {
+    if (!showResults && currentQ < QUESTIONS.length) {
+      setShuffledOptions(shuffleArray(QUESTIONS[currentQ].options));
+    }
+  }, [currentQ, showResults]);
+
+  const handleSelect = (option, idx) => {
+    setSelectedOption(idx);
+    const newScores = { ...scores };
+    Object.entries(option.scores).forEach(([k, v]) => {
+      newScores[k] = (newScores[k] || 0) + v;
+    });
+    setTimeout(() => {
+      setScores(newScores);
+      setAnswers({ ...answers, [currentQ]: idx });
+      if (currentQ < QUESTIONS.length - 1) {
+        setFadeIn(false);
+        setTimeout(() => { setCurrentQ(currentQ + 1); setSelectedOption(null); setFadeIn(true); }, 250);
+      } else {
+        setFadeIn(false);
+        setTimeout(() => { setShowResults(true); setFadeIn(true); }, 250);
+      }
+    }, 400);
+  };
+
+  const restart = () => {
+    setFadeIn(false);
+    setTimeout(() => {
+      setCurrentQ(0); setAnswers({}); setSelectedOption(null);
+      setScores({ positivist: 0, criticalRealist: 0, interpretivist: 0, poststructuralist: 0, pragmatist: 0, criticalTheorist: 0 });
+      setShowResults(false); setFadeIn(true);
+    }, 250);
+  };
+
+  const sorted = Object.entries(scores).sort(([,a],[,b]) => b - a).map(([key, score]) => ({ key, score, ...PROFILES[key] }));
+  const maxScore = sorted[0]?.score || 1;
+  const primary = sorted[0];
+  const secondary = sorted[1];
+  const q = QUESTIONS[currentQ];
+
+  return (
+    <div className="wrap">
+      <div style={{ marginBottom: 48, textAlign: "center" }}>
+        <div className="mono tag" style={{ marginBottom: 12 }}>Philosophical Orientation</div>
+        <h1>Where Do You Stand?</h1>
+        <div className="divider" />
+      </div>
+
+      {!showResults ? (
+        <div className={`fade ${fadeIn ? "fade-in" : "fade-out"}`}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 36 }}>
+            <div className="mono tag-xs" style={{ whiteSpace: "nowrap" }}>{currentQ + 1} / {QUESTIONS.length}</div>
+            <div className="progress-track">
+              <div className="progress-fill" style={{ width: `${((currentQ + 1) / QUESTIONS.length) * 100}%` }} />
+            </div>
+          </div>
+          <div className="mono tag-sm" style={{ marginBottom: 10, color: "#8a7f75" }}>{q.domain}</div>
+          <h2 className="question">{q.question}</h2>
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {shuffledOptions.map((opt, i) => {
+              const sel = selectedOption === i;
+              const dim = selectedOption !== null && !sel;
+              return (
+                <button key={i} className={`option ${sel ? "selected" : ""} ${dim ? "dimmed disabled" : ""}`}
+                  onClick={() => selectedOption === null && handleSelect(opt, i)}>
+                  <span className="option-letter">{String.fromCharCode(65 + i)}</span>
+                  {opt.text}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        <div className={`fade ${fadeIn ? "fade-in" : "fade-out"}`}>
+          <div style={{ borderLeft: `3px solid ${primary.color}`, paddingLeft: 24, marginBottom: 40 }}>
+            <div className="mono tag-sm" style={{ marginBottom: 8 }}>Primary Orientation</div>
+            <h2 style={{ fontSize: 26, fontWeight: 400, margin: "0 0 6px", color: primary.color }}>{primary.label}</h2>
+            <div className="mono" style={{ fontSize: 13, color: "#6b6560", marginBottom: 20 }}>{primary.thinkers}</div>
+            <p style={{ fontSize: 15, lineHeight: 1.7, color: "#c5bfb8", marginBottom: 16 }}>{primary.description}</p>
+            <p style={{ fontSize: 14, lineHeight: 1.7, color: "#8a7f75", fontStyle: "italic" }}>{primary.tensions}</p>
+          </div>
+
+          {secondary.score > 0 && (
+            <div style={{ borderLeft: `2px solid ${secondary.color}44`, paddingLeft: 24, marginBottom: 40 }}>
+              <div className="mono tag-sm" style={{ marginBottom: 8 }}>Secondary Orientation</div>
+              <h3 style={{ fontSize: 20, fontWeight: 400, margin: "0 0 6px", color: `${secondary.color}cc` }}>{secondary.label}</h3>
+              <div className="mono" style={{ fontSize: 13, color: "#6b6560", marginBottom: 16 }}>{secondary.thinkers}</div>
+              <p style={{ fontSize: 14, lineHeight: 1.7, color: "#9a9590" }}>{secondary.description}</p>
+            </div>
+          )}
+
+          <div style={{ marginBottom: 40 }}>
+            <div className="mono tag-sm" style={{ marginBottom: 20 }}>Full Distribution</div>
+            {sorted.map((p) => (
+              <div key={p.key} style={{ marginBottom: 14 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 4 }}>
+                  <span className="mono" style={{ fontSize: 13, color: p.score === maxScore ? "#f5f0eb" : "#8a7f75" }}>{p.label}</span>
+                  <span className="mono" style={{ fontSize: 11, color: "#5a5550" }}>{p.score}</span>
+                </div>
+                <div className="bar-track">
+                  <div className="bar-fill" style={{ width: `${(p.score / maxScore) * 100}%`, background: p.color, opacity: p.score === maxScore ? 1 : 0.5 }} />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="note-box">
+            <p style={{ fontSize: 13, lineHeight: 1.7, color: "#6b6560", fontStyle: "italic" }}>
+              This is a heuristic mapping, not a personality test. Most serious scholars work across traditions—the interesting question is where your default intuitions cluster and what productive tensions emerge between your primary and secondary orientations.
+            </p>
+          </div>
+
+          <button className="restart" onClick={restart}>Retake</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
